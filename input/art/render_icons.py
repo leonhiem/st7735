@@ -4,8 +4,12 @@ render_icons.py - Render the 6 status-row icon shapes as bold, anti-aliased
 artwork (cairo, supersampled) instead of on-device pixel-stamped primitives.
 
 Feedback driving this redesign:
-  - MODE:    auto vs. manual must be unambiguous at a glance -> gear (auto)
-             vs. an open hand (manual), both bold single-color silhouettes.
+  - MODE:    auto vs. manual must be unambiguous at a glance. First a gear
+             (auto) vs. an open hand (manual); users didn't like the
+             symbols (2026-12-01) and wanted the words instead -> "AUTO"
+             in white / "MAN" in orange, see icon_text() below. ("MANUAL"
+             is 6 letters and doesn't fit 28px at a readable size.) The
+             gear/hand functions stay below, unused, like the flame.
   - HEATER:  must look clearly "lit" when heating -> a flame glyph, vivid
              gradient when on, flat grey when off.
   - SENSOR:  should stay quiet normally, light up only on a problem ->
@@ -90,6 +94,45 @@ def icon_gear(bright):
     color = (0.18, 0.85, 0.85) if bright else GREY
     draw_gear(ctx, 14, 14, color)
     return finish(surf)
+
+
+# ---------------------------------------------------------------- AUTO / MAN words
+# The mode slot shows a word instead of a symbol. DejaVu Sans Mono Bold,
+# the APGAR timer's font: of the bold fonts tried (DejaVu Sans, Sans
+# Condensed, Liberation Sans), the monospace one gives the tallest
+# letters for "AUTO" in 28px (each letter gets an equal share of the
+# width) and keeps the screen to one typeface. Both words share one font
+# size, fitted to "AUTO" (the wider one), so "MAN" isn't bigger. Colour
+# tells the two apart at a glance as the symbols' shapes used to: AUTO
+# plain white, MAN orange - manual mode is the one where staff have to
+# check the baby themselves (IFU), so it's the one that should stand out.
+# The orange is deliberately not the warning icon's yellow (1.0, 0.80, 0).
+TEXT_FONT = "DejaVu Sans Mono"
+TEXT_MAX_W = 26          # px, leaves 1px each side in the 28px cell
+COLOR_AUTO = (1.0, 1.0, 1.0)
+COLOR_MAN = (1.0, 0.55, 0.0)
+
+
+def icon_text(word, color, bright):
+    surf, ctx = new_ctx()
+    ctx.select_font_face(TEXT_FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    ctx.set_font_size(10)
+    aw = ctx.text_extents("AUTO")[2]
+    ctx.set_font_size(10 * TEXT_MAX_W / aw)
+    xb, _, tw, _, _, _ = ctx.text_extents(word)
+    _, hy, _, hh, _, _ = ctx.text_extents("H")   # cap height: same baseline for both words
+    ctx.move_to((W - tw) / 2 - xb, (H - hh) / 2 - hy)
+    ctx.set_source_rgb(*(color if bright else GREY))
+    ctx.show_text(word)
+    return finish(surf)
+
+
+def icon_auto(bright):
+    return icon_text("AUTO", COLOR_AUTO, bright)
+
+
+def icon_man(bright):
+    return icon_text("MAN", COLOR_MAN, bright)
 
 
 # ---------------------------------------------------------------- hand/manual
@@ -314,8 +357,10 @@ def icon_bell(bright):
 
 
 ICONS = {
-    "gear": icon_gear,
-    "hand": icon_hand,
+    # "gear"/"hand" (icon_gear/icon_hand) replaced by the words below
+    # (2026-12-01); the functions are kept above.
+    "auto": icon_auto,
+    "man": icon_man,
     # "flame" (icon_flame) dropped from the display - heater is now the
     # horizontal bar + rays above the face instead of a column icon.
     # icon_flame() is kept above in case it's wanted again later.

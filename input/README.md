@@ -110,6 +110,17 @@ remaining strip down to the bottom edge. See the top comment in
 `DISPLAY_MODE_GRAPHICAL`; the other mode, `DISPLAY_MODE_TEXT`, replaces
 all of it with a plain character grid - see "Text mode" below.
 
+The bottom slot of the icon column shows the mode as a word: "AUTO"
+in white or "MAN" in orange (`warmer_display_state_t.mode`). Until
+2026-12-01 it was a gear and a hand, which users didn't like. "MANUAL"
+in full doesn't fit the 28px slot at a readable size, so it's
+abbreviated, as on most controllers. The colour tells the two apart at
+a glance, as the symbols' shapes did before. Orange was chosen for
+manual mode because that's the mode where staff check the baby
+themselves, and it's deliberately not the warning icon's yellow. The
+font is DejaVu Sans Mono Bold, the APGAR digits' font. See
+`art/render_icons.py`, `icon_text()`.
+
 A small thermometer icon sits to the right of the face, a small clock
 icon to the right of the timer (`cue_icons.c`) - plain white, permanent
 labels rather than status indicators, addressing a concern raised once
@@ -278,9 +289,10 @@ scanning, and 7-segment refresh remain undisturbed.
 
 The 3 baby-face emoji (`face_bitmaps.h`) are from
 [OpenMoji](https://openmoji.org/) — 😊 U+1F60A, 🥶 U+1F976, 🥵 U+1F975 —
-fetched from `openmoji_src/`, License: CC BY-SA 4.0. The 4 status icons
-(`icon_bitmaps.h`) and the 2 cue icons (`cue_icon_bitmaps.h`) are
-original artwork rendered for this project. The
+fetched from `openmoji_src/`, License: CC BY-SA 4.0. The FAIL, ALARM
+and SENSOR icons (`icon_bitmaps.h`) and the 2 cue icons
+(`cue_icon_bitmaps.h`) are original artwork rendered for this project.
+The MODE icon's words "AUTO"/"MAN" (also `icon_bitmaps.h`) and the
 APGAR timer digits (`digit_bitmaps.h`) are rendered from the system
 font DejaVu Sans Mono Bold (Bitstream Vera-derived license, permissive,
 redistributable) — only the resulting baked bitmap is embedded, no

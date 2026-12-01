@@ -1,4 +1,4 @@
-# Handoff to babywarmer (plan2040) — no face, APGAR pause/reset
+# Handoff to babywarmer (plan2040) — no face, APGAR pause/reset, AUTO/MAN
 
 The answer to `../plan2040/apps/babywarmer/TFT-CHANGES-WANTED.md`
 (2026-12-01). The previous handoff (APGAR clock, text console, cue icons)
@@ -40,11 +40,23 @@ How the three states look on screen:
 The clock keeps its state (running or paused) through text mode, as it
 did before.
 
+## Mode icon: the words AUTO / MAN (requested 2026-12-01, after the above)
+
+The bottom-left slot (`mode`) now shows the word **"AUTO"** in white
+or **"MAN"** in orange instead of the gear or hand symbol. "MANUAL" in
+full doesn't fit the 28px slot at a readable size, so it's shortened to
+"MAN". The font is the APGAR digits' font (DejaVu Sans Mono Bold).
+**There is no API change**: `mode` is still `MODE_AUTO` / `MODE_MANUAL`,
+so `/dev/aut` and `/dev/man` need nothing new. Copying the files is
+all it takes.
+
 ## Files to copy over
 
 The list is the same as last time. Only these changed: `baby.c/h`,
-`apgar_timer.c/h`, `display.c/h`, `README.md`. No new files were added
-and no bitmaps changed.
+`apgar_timer.c/h`, `display.c/h`, `README.md`, and for AUTO/MAN
+`icons.c` and `icon_bitmaps.h`. In `icon_bitmaps.h` the arrays
+`icon_gear_*` / `icon_hand_*` became `icon_auto_*` / `icon_man_*`; the
+other icons are byte-identical. No new files were added.
 
 ## Tested
 
@@ -60,6 +72,10 @@ and no bitmaps changed.
   reset from paused and from running; press + reset in one call; a held
   press. Run it with `make -C tests/host check`. That's in this repo,
   outside `input/`, so it is not part of the copy.
+- AUTO/MAN: the host test checks that the slot matches the new
+  bitmaps exactly. It also checks the colour: white with no orange for
+  AUTO, orange with no white for MAN, both ways and after text mode.
+  The firmware builds clean.
 - **Not yet checked on the real panel.**
 
 ## Gotchas (unchanged)

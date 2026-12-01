@@ -187,9 +187,9 @@ full struct.
 
 `baby = BABY_NONE` (value `4`, added after the other faces so they keep
 their numbers) shows no face: the face's 80x80 box is filled with the
-background colour. The thermometer cue and the horizontal divider,
-which overlap that box and are redrawn with every face, stay as they
-are. It's for states where the skin reading isn't meaningful (manual
+background colour. The thermometer cue next to the face goes too:
+a temperature label beside an empty space reads as odd. The horizontal
+divider, which crosses that box and is redrawn with every face, stays. It's for states where the skin reading isn't meaningful (manual
 mode: the sensor often isn't on a baby; safe mode: the reading isn't
 trusted), where any face would mislead. Going back to a face draws it
 as usual.

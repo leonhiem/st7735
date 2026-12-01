@@ -92,13 +92,12 @@ int main(void) {
     int nonblack = 0;
     for (int y = 60; y < 140; y++) for (int x = 39; x < 119; x++) {
         if (y == 136) continue;                         /* horizontal divider */
-        if (x >= 105 && y >= 90 && y < 110) continue;   /* thermometer cue box */
         if (fb[y][x]) nonblack++;
     }
     CHECK(nonblack == 0, "BABY_NONE: %d non-background pixels in face box", nonblack);
     CHECK(fb[136][60] == COLOR_DIM_GREY, "BABY_NONE: divider2 gone");
     int therm = 0; for (int y = 90; y < 110; y++) for (int x = 105; x < 125; x++) if (fb[y][x]) therm++;
-    CHECK(therm > 10, "BABY_NONE: thermometer cue gone (%d px)", therm);
+    CHECK(therm == 0, "BABY_NONE: thermometer cue still shown (%d px)", therm);
     st.baby = BABY_HOT; run_to(200);
     memcpy(saved, fb, sizeof fb);
     baby_draw(79, 100, BABY_HOT, 0); cue_icon_thermometer_draw(105, 90, 0); gfx_hline(33, 136, 128 - 33, COLOR_DIM_GREY);

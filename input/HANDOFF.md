@@ -12,9 +12,10 @@ signatures. The struct changes as follows:
 
 - **`baby`** accepts a new value, **`BABY_NONE`** (`= 4`, added at the end,
   so `BABY_COLD` .. `BABY_HOT` keep `0`..`3`). It shows no face: the
-  face's 80x80 box is background. The thermometer cue and the horizontal
-  divider (both inside that box) stay as they are. Going back to a face
-  draws it as usual.
+  face's 80x80 box is background, and the thermometer cue next to it
+  is hidden too (a label for nothing, otherwise; decided 2026-12-01).
+  The horizontal divider stays. Going back to a face draws the face and
+  the thermometer as usual.
 - **`apgar_start` is gone.** This change is **not additive**: any code
   that sets `apgar_start` stops compiling, so the babywarmer side has to
   move to the new fields when it copies the files.
@@ -66,7 +67,8 @@ other icons are byte-identical. No new files were added.
   APGAR button (pause) and leaving it presses again (continue).
 - A host test that runs `display.c` against a framebuffer-backed fake
   `st7735` and checks pixels passes. It covered BABY_NONE (box blank,
-  cues intact, face back afterwards); stopped/running/paused/continue;
+  thermometer hidden, divider intact, face and thermometer back
+  afterwards); stopped/running/paused/continue;
   continuing from the frozen time; pause blinking with no yellow, even
   inside the 1-min window; pause surviving a trip through text mode;
   reset from paused and from running; press + reset in one call; a held

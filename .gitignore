@@ -12,3 +12,4 @@ __pycache__/
 
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
+tests/host/test_display

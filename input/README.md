@@ -18,30 +18,51 @@ Runs on a custom RP2040 PCB with a 1.8" 128×160 ST7735 LCD.
 
 ## Build
 
-```bash
-mkdir build
-cd build
-cmake -DPICO_SDK_PATH=$PICO_SDK_PATH ..
-make -j4
+Same toolchain setup as plan2040 (`../plan2040/README.md`, "Building")
+and picoos. The ARM compiler is not on `$PATH`; it lives inside the
+SDK tree, so `PICO_TOOLCHAIN_PATH` is required (without it cmake stops
+with "Compiler 'arm-none-eabi-g++' not found"). Slackware paths, adjust
+for your system:
+
+```sh
+export PICO_SDK_PATH=/home/leon/pico/pico-sdk
+export PICO_TOOLCHAIN_PATH=/home/leon/pico/pico-sdk/toolchain/gcc-arm-none-eabi-10.3-2021.10
+export CMAKE_FIND_ROOT_PATH=$PICO_TOOLCHAIN_PATH
+export CMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER
+export CMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY
+export CMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
+
+cd input
+mkdir -p build && cd build
+cmake ..                     # add -DAPGAR_FAST_DEMO=OFF for real 1/5/10 min checkpoints
+make -j$(nproc)
 ```
 
-Flash `warmer_display_demo.uf2` to the board.
+Flash `build/warmer_display_demo.uf2` to the board (hold BOOTSEL, plug
+in USB, copy the file).
 
-Toolchain confirmed: `gcc-arm-none-eabi-10.3-2021.10` + pico-sdk.
+Host test (no board needed; runs `display.c` against a fake ST7735 that
+draws into a framebuffer and checks the pixels), from the repo root:
+
+```sh
+make -C tests/host check
+```
 
 ## What the demo does
 
 It boots into a few seconds of `DISPLAY_MODE_TEXT`, typing out a sample
 status screen one `clear`/`seek`/`write` command at a time (paced so
 it's watchable), holds it, then switches to `DISPLAY_MODE_GRAPHICAL`
-and cycles through 10 warmer states, 4 seconds each, then loops -
-sweeping the full heater-power range, both mode icons, all 3 faces,
-and every fault/warning/alarm combination. Underneath, the demo
-simulates a single push-button pulse on `apgar_start` at boot (birth)
-and then leaves the clock running untouched, counting up regardless of
-which screen or step is showing - so the real 1/5/10-minute checkpoints
-can be watched without the 10-step loop (40 s), or the text-mode intro,
-restarting it along the way:
+and cycles through 11 warmer states, 4 seconds each, then loops -
+sweeping the full heater-power range, both mode icons, all 3 faces and
+no face, and every fault/warning/alarm combination. Underneath, the demo
+simulates a push-button pulse on `apgar_press` at boot (birth), which
+starts the clock, and then presses it twice per loop: on entering step
+11 (pause: the frozen readout blinks) and on leaving it (continue). It
+never resets the clock, so it counts up regardless of which screen or
+step is showing - the 1/5/10-minute checkpoints can still be watched,
+they just come 4 s later for every loop that has passed (the pauses
+don't count):
 
 1. Comfortable, heater idle (0 %)
 2. Comfortable, gentle maintain heat (~35 %)
@@ -53,6 +74,7 @@ restarting it along the way:
 8. Heater failure — element forced red, no rays, alarm
 9. Manual mode, comfortable
 10. Manual mode, cold, heating hard
+11. Manual mode, no face (`BABY_NONE`), APGAR clock paused
 
 UART output (default `pico_default_uart_pins`, 115200 baud) prints the
 current step and a periodic "loop rate" measurement so you can verify
@@ -115,6 +137,8 @@ about `screen_mode` - including every existing state struct in this
 demo and in picoos once re-imported - leaves it zero-initialized and
 keeps getting today's graphical UI unchanged. This mirrors how
 `apgar_start` was added: purely additive, no existing behavior moves.
+(`apgar_start` itself has since been replaced by `apgar_press` +
+`apgar_reset`, see below - the one non-additive change so far.)
 
 The text console is a 21-column x 16-row grid of a baked 6x10 bitmap
 font (`font_bitmaps.h`, full printable ASCII 32-126) - transcribed
@@ -139,7 +163,7 @@ strncpy(state.text.line, "Heater: 42 %", TEXT_COLS);
   row only needs one `SEEK` up front, like a simple terminal.
 
 Only one command executes per `display_update()` call, and it fires on
-a `seq` bump - the same edge-detection `apgar_start` already uses - so
+a `seq` bump - the same edge-detection `apgar_press` uses - so
 `seq` must increase (not just `cmd` change) every time you want a
 command to run. `display.c` owns the cursor row entirely; the caller
 never tracks position itself. Switching `screen_mode` at either edge
@@ -148,14 +172,46 @@ entered, and the APGAR clock keeps running underneath regardless of
 which mode is on screen. See the top comment in `display.h` for the
 full struct.
 
-The APGAR timer shows elapsed time since warming started so staff can
-see at a glance when the next scheduled APGAR check is due, without a
-separate wall clock. The display owns the clock itself: the state
-struct only carries a momentary trigger, `apgar_start` (a bool) - a
-rising edge (e.g. a push button, wired upstream) (re)starts the clock
-at 0. The caller never computes elapsed time itself; `display.c` tracks
+## No face
+
+`baby = BABY_NONE` (value `4`, added after the other faces so they keep
+their numbers) shows no face: the face's 80x80 box is filled with the
+background colour. The thermometer cue and the horizontal divider,
+which overlap that box and are redrawn with every face, stay as they
+are. It's for states where the skin reading isn't meaningful (manual
+mode: the sensor often isn't on a baby; safe mode: the reading isn't
+trusted), where any face would mislead. Going back to a face draws it
+as usual.
+
+## APGAR clock
+
+The APGAR timer shows elapsed time since birth so staff can see at a
+glance when the next scheduled APGAR check is due, without a separate
+wall clock. The display owns the clock itself: the state struct only
+carries two momentary inputs, each acting on a rising edge (e.g. a
+push button, wired upstream):
+
+| Field | State before the edge | Effect |
+|---|---|---|
+| `apgar_press` | stopped at 00:00 | runs from 00:00 |
+|               | running | paused: the time freezes |
+|               | paused | runs on from the frozen time |
+| `apgar_reset` | any | stopped at 00:00 (the next press starts it) |
+
+How it looks: **stopped** is a steady `00:00` (power-up, after a reset);
+**running** counts up, flashing around the checkpoints (below);
+**paused** blinks the frozen `MM:SS` on the shared blink timer, with
+no checkpoint flash (the time isn't moving, so no check is "due") - so
+an accidental press is noticed. Continuing goes on from the frozen
+value at once: the pause doesn't count. A reset was wanted so one
+accidental press can't lose the time since birth: it is a separate
+input (a long press, detected upstream), while a short press only
+pauses/continues. If both edges come in the same call, the press is
+applied first, then the reset.
+
+The caller never computes elapsed time itself; `display.c` tracks
 `now_ms` internally and derives `MM:SS` (capped at `99:59`) from it.
-The demo here simulates the button pulse in `main.c`. The digit font
+The demo here simulates the button presses in `main.c`. The digit font
 ('0'-'9' + ':') is baked the same way as the icons/face artwork:
 rendered with cairo (DejaVu Sans Mono Bold, supersampled) into
 fixed-size glyph cells, then blitted — no on-device text layout or font

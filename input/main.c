@@ -19,6 +19,7 @@
  *    8. Heater failure (bar forced red, no rays), alarm     (4 s)
  *    9. Manual mode, comfortable                            (4 s)
  *   10. Manual mode, cold, heating hard                     (4 s)
+ *   11. Manual mode, no face (BABY_NONE), APGAR clock paused (4 s)
  *
  * Then loops back. The demo also shows that the main loop runs
  * at >1 kHz - the print "tick" is just a counter to prove it.
@@ -199,7 +200,25 @@ static const demo_step_t demo[] = {
             .baby = BABY_COLD,
         },
     },
+    {
+        .name = "11. Manual mode, no face, APGAR paused",
+        .state = {
+            .mode = MODE_MANUAL,
+            .heater_on = true,
+            .heater_failed = false,
+            .sensor_connected = true,
+            .warning = false,
+            .alarm = false,
+            .heater_percent = 40,
+            .baby = BABY_NONE,
+        },
+    },
 };
+
+/* The demo pauses the APGAR clock for this step (press on entering it,
+   press again on leaving it), so the paused blink and the continue can
+   be seen on the bench. */
+#define APGAR_PAUSE_STEP 10
 
 #define NUM_STEPS (sizeof(demo) / sizeof(demo[0]))
 
@@ -217,11 +236,13 @@ int main(void) {
     uint32_t last_print_ms = step_started_ms;
     uint32_t loop_count = 0;
 
-    /* simulate a push-button pulse on apgar_start: fires once at boot
-       (birth) only, then the clock runs untouched - so the real 1/5/10
-       minute checkpoints can be watched without the 10-step demo loop
-       (40 s) restarting it along the way. Independent of screen mode -
-       the clock keeps running through the text-mode intro below too. */
+    /* simulate a push-button pulse on apgar_press: fires once at boot
+       (birth), starting the clock. After that, the only presses are the
+       pause/continue pair around APGAR_PAUSE_STEP, and the demo never
+       resets the clock, so the 1/5/10 minute checkpoints can still be
+       watched (they come 4 s later per loop, the length of the pause).
+       Independent of screen mode - the clock keeps running through the
+       text-mode intro below too. */
     bool apgar_pulse = true;
 
     /* ---- text-mode intro: type out TEXT_DEMO one command at a time,
@@ -236,7 +257,7 @@ int main(void) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
         warmer_display_state_t state = {0};
         state.screen_mode = DISPLAY_MODE_TEXT;
-        state.apgar_start = apgar_pulse;
+        state.apgar_press = apgar_pulse;
 
         if (text_step < NUM_TEXT_DEMO_STEPS && (int32_t)(now - text_cmd_due_ms) >= 0) {
             text_seq++;
@@ -272,10 +293,15 @@ int main(void) {
     while (true) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
 
-        /* advance demo step */
+        /* advance demo step; entering or leaving APGAR_PAUSE_STEP
+           presses the APGAR button (pause, then continue) */
         if ((uint32_t)(now - step_started_ms) >= STEP_MS) {
             step_started_ms = now;
-            step_index = (step_index + 1) % NUM_STEPS;
+            uint32_t next = (step_index + 1) % NUM_STEPS;
+            if (step_index == APGAR_PAUSE_STEP || next == APGAR_PAUSE_STEP) {
+                apgar_pulse = true;
+            }
+            step_index = next;
             printf("step %lu: %s\n", (unsigned long)step_index, demo[step_index].name);
         }
 
@@ -283,7 +309,7 @@ int main(void) {
            display owns the actual elapsed-time clock itself */
         warmer_display_state_t state = demo[step_index].state;
         state.screen_mode = DISPLAY_MODE_GRAPHICAL;
-        state.apgar_start = apgar_pulse;
+        state.apgar_press = apgar_pulse;
         display_update(&state, now);
         apgar_pulse = false;
 

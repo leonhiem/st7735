@@ -111,13 +111,12 @@ remaining strip down to the bottom edge. See the top comment in
 all of it with a plain character grid - see "Text mode" below.
 
 The bottom slot of the icon column shows the mode as a word: "AUTO"
-in white or "MAN" in orange (`warmer_display_state_t.mode`). Until
+or "MAN", both in white (`warmer_display_state_t.mode`). Until
 2026-12-01 it was a gear and a hand, which users didn't like. "MANUAL"
 in full doesn't fit the 28px slot at a readable size, so it's
-abbreviated, as on most controllers. The colour tells the two apart at
-a glance, as the symbols' shapes did before. Orange was chosen for
-manual mode because that's the mode where staff check the baby
-themselves, and it's deliberately not the warning icon's yellow. The
+abbreviated, as on most controllers. MAN was orange for a day, to
+stand out as the mode where staff check the baby themselves; users
+wanted it white like AUTO (2026-12-02). The
 font is DejaVu Sans Mono Bold, the APGAR digits' font. See
 `art/render_icons.py`, `icon_text()`.
 

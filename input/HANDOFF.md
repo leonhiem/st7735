@@ -43,8 +43,9 @@ did before.
 
 ## Mode icon: the words AUTO / MAN (requested 2026-12-01, after the above)
 
-The bottom-left slot (`mode`) now shows the word **"AUTO"** in white
-or **"MAN"** in orange instead of the gear or hand symbol. "MANUAL" in
+The bottom-left slot (`mode`) now shows the word **"AUTO"** or
+**"MAN"**, both in white (MAN was orange in `cdb6cf9`/`f51c4c8`, made
+white on request 2026-12-02), instead of the gear or hand symbol. "MANUAL" in
 full doesn't fit the 28px slot at a readable size, so it's shortened to
 "MAN". The font is the APGAR digits' font (DejaVu Sans Mono Bold).
 **There is no API change**: `mode` is still `MODE_AUTO` / `MODE_MANUAL`,
@@ -75,8 +76,8 @@ other icons are byte-identical. No new files were added.
   press. Run it with `make -C tests/host check`. That's in this repo,
   outside `input/`, so it is not part of the copy.
 - AUTO/MAN: the host test checks that the slot matches the new
-  bitmaps exactly. It also checks the colour: white with no orange for
-  AUTO, orange with no white for MAN, both ways and after text mode.
+  bitmaps exactly, both ways and after text mode, and that both words
+  are white with no other colour.
   The firmware builds clean.
 - **Not yet checked on the real panel.**
 

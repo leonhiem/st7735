@@ -7,7 +7,7 @@ Feedback driving this redesign:
   - MODE:    auto vs. manual must be unambiguous at a glance. First a gear
              (auto) vs. an open hand (manual); users didn't like the
              symbols (2026-12-01) and wanted the words instead -> "AUTO"
-             in white / "MAN" in orange, see icon_text() below. ("MANUAL"
+             / "MAN", both white, see icon_text() below. ("MANUAL"
              is 6 letters and doesn't fit 28px at a readable size.) The
              gear/hand functions stay below, unused, like the flame.
   - HEATER:  must look clearly "lit" when heating -> a flame glyph, vivid
@@ -102,15 +102,14 @@ def icon_gear(bright):
 # Condensed, Liberation Sans), the monospace one gives the tallest
 # letters for "AUTO" in 28px (each letter gets an equal share of the
 # width) and keeps the screen to one typeface. Both words share one font
-# size, fitted to "AUTO" (the wider one), so "MAN" isn't bigger. Colour
-# tells the two apart at a glance as the symbols' shapes used to: AUTO
-# plain white, MAN orange - manual mode is the one where staff have to
-# check the baby themselves (IFU), so it's the one that should stand out.
-# The orange is deliberately not the warning icon's yellow (1.0, 0.80, 0).
+# size, fitted to "AUTO" (the wider one), so "MAN" isn't bigger. Both
+# are plain white: MAN was orange at first (2026-12-01), to stand out as
+# the mode where staff check the baby themselves, but users wanted it
+# the same white as AUTO (2026-12-02) - the word alone tells them apart.
 TEXT_FONT = "DejaVu Sans Mono"
 TEXT_MAX_W = 26          # px, leaves 1px each side in the 28px cell
 COLOR_AUTO = (1.0, 1.0, 1.0)
-COLOR_MAN = (1.0, 0.55, 0.0)
+COLOR_MAN = (1.0, 1.0, 1.0)
 
 
 def icon_text(word, color, bright):

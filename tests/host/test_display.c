@@ -52,15 +52,17 @@ static int mode_slot_is(const uint16_t *bmp) {
         if (fb[126 + y][2 + x] != bmp[y * 28 + x]) return 0;
     return 1;
 }
-/* count pixels in the mode slot by hue: near-white vs orange (R high,
- * G about half of R, B zero) */
-static void mode_slot_colours(int *white, int *orange) {
-    *white = *orange = 0;
+/* count pixels in the mode slot: near-white vs coloured (any pixel whose
+ * R, G and B differ noticeably - anti-aliased white text is grey) */
+static void mode_slot_colours(int *white, int *coloured) {
+    *white = *coloured = 0;
     for (int y = 0; y < 28; y++) for (int x = 0; x < 28; x++) {
         uint16_t c = fb[126 + y][2 + x];
         int r = (c >> 11) << 3, g = ((c >> 5) & 0x3F) << 2, b = (c & 0x1F) << 3;
         if (r > 200 && g > 200 && b > 200) (*white)++;
-        else if (r > 200 && g > 100 && g < 170 && b < 40) (*orange)++;
+        int hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        int lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        if (hi - lo > 24) (*coloured)++;
     }
 }
 
@@ -163,14 +165,14 @@ int main(void) {
     st.apgar_press = true; run_to(now + 3000);
     CHECK(timer_shows(2, false) || timer_shows(3, false), "held press: want ~00:03, running once");
 
-    /* ---- 11. mode word: AUTO white, MAN orange, both ways ---- */
+    /* ---- 11. mode word: AUTO and MAN, both white, both ways ---- */
     int wh, orr;
     st.mode = MODE_AUTO; run_to(now + 100);
     mode_slot_colours(&wh, &orr);
-    CHECK(mode_slot_is(icon_auto_on) && wh > 20 && orr == 0, "AUTO: bitmap=%d white=%d orange=%d", mode_slot_is(icon_auto_on), wh, orr);
+    CHECK(mode_slot_is(icon_auto_on) && wh > 20 && orr == 0, "AUTO: bitmap=%d white=%d coloured=%d", mode_slot_is(icon_auto_on), wh, orr);
     st.mode = MODE_MANUAL; run_to(now + 100);
     mode_slot_colours(&wh, &orr);
-    CHECK(mode_slot_is(icon_man_on) && orr > 20 && wh == 0, "MAN: bitmap=%d white=%d orange=%d", mode_slot_is(icon_man_on), wh, orr);
+    CHECK(mode_slot_is(icon_man_on) && wh > 20 && orr == 0, "MAN: bitmap=%d white=%d coloured=%d", mode_slot_is(icon_man_on), wh, orr);
     st.mode = MODE_AUTO; run_to(now + 100);
     CHECK(mode_slot_is(icon_auto_on), "MAN -> AUTO: slot not redrawn");
     st.mode = MODE_MANUAL; st.screen_mode = DISPLAY_MODE_TEXT; run_to(now + 100);

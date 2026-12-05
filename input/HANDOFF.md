@@ -1,5 +1,17 @@
 # Handoff to babywarmer (plan2040) — no face, APGAR pause/reset, AUTO/MAN
 
+## 2026-12-05: the setpoint fields, as on the st7796 (ignored here)
+
+`warmer_display_state_t` gets `setpoint_x10` (`uint16_t`) and
+`setpoint_editing` (`bool`), after `apgar_reset`, the same as
+`../st7796`'s `display.h`. The babywarmer builds with either panel
+(a build-time choice) and fills one struct for both. This panel has no
+room for a setpoint, so `display.c` doesn't read them: nothing on the
+screen changes. Additive: zero (the default) is fine. Host test: all
+passed.
+
+## 2026-12-01: no face, APGAR pause/reset, AUTO/MAN
+
 The answer to `../plan2040/apps/babywarmer/TFT-CHANGES-WANTED.md`
 (2026-12-01). The previous handoff (APGAR clock, text console, cue icons)
 is done: picoos took all of it on 2026-08-28/29, and plan2040's

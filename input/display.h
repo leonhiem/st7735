@@ -95,7 +95,15 @@ typedef struct {
     bool         apgar_press;
     bool         apgar_reset;
 
-    display_mode_t screen_mode;      /* DISPLAY_MODE_GRAPHICAL (default)
+    /* Temperature setpoint: the same two fields as ../st7796's
+     * display.h (its landscape panel shows them), so the babywarmer
+     * fills one struct for either panel. This 128x160 panel has no room
+     * for them: accepted and ignored. */
+    uint16_t     setpoint_x10;       /* 0.1 °C: 365 = 36.5 °C; 0 = none */
+    bool         setpoint_editing;   /* the value blinks while staff
+                                       * adjust it (on the st7796) */
+
+    display_mode_t screen_mode;     /* DISPLAY_MODE_GRAPHICAL (default)
                                        * or DISPLAY_MODE_TEXT - see above.
                                        * (Named separately from `mode`
                                        * above, which is auto/manual.) */
